@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flowers</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    font-family: monospace;
+}
+
+.scene {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(#91c9e8, #c5e9c0 65%, #6eae69);
+}
+
+/* BACKGROUND */
+.sun {
+    position: absolute;
+    top: 10%;
+    right: 15%;
+    width: 75px;
+    height: 75px;
+    background: #ffe99a;
+    border-radius: 50%;
+    box-shadow: 0 0 50px #ffe99a;
+}
+
+.cloud {
+    position: absolute;
+    width: 100px;
+    height: 25px;
+    background: white;
+    border-radius: 20px;
+    opacity: .8;
+    animation: cloudMove 25s linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+    content: "";
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+}
+
+.cloud::before {
+    width: 40px;
+    height: 40px;
+    top: -20px;
+    left: 15px;
+}
+
+.cloud::after {
+    width: 50px;
+    height: 50px;
+    top: -25px;
+    right: 15px;
+}
+
+.cloud.one { top: 15%; left: -120px; }
+.cloud.two {
+    top: 30%;
+    left: -200px;
+    animation-delay: -12s;
+    transform: scale(.7);
+}
+
+@keyframes cloudMove {
+    to { left: 120%; }
+}
+
+.mountain {
+    position: absolute;
+    bottom: 35%;
+    width: 0;
+    height: 0;
+    border-left: 150px solid transparent;
+    border-right: 150px solid transparent;
+    border-bottom: 200px solid #83b78c;
+}
+
+.mountain.one { left: -50px; }
+.mountain.two {
+    right: -70px;
+    border-bottom-color: #73a982;
+}
+
+.forest {
+    position: absolute;
+    bottom: 28%;
+    width: 100%;
+    height: 180px;
+    display: flex;
+    justify-content: space-around;
+    align-items: end;
+}
+
+.tree {
+    position: relative;
+    width: 0;
+    height: 0;
+    border-left: 40px solid transparent;
+    border-right: 40px solid transparent;
+    border-bottom: 110px solid #397d51;
+}
+
+.tree::before {
+    content: "";
+    position: absolute;
+    left: -30px;
+    top: 35px;
+    border-left: 30px solid transparent;
+    border-right: 30px solid transparent;
+    border-bottom: 80px solid #4e9560;
+}
+
+.tree::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 100px;
+    width: 10px;
+    height: 35px;
+    background: #805b3b;
+}
+
+.ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 35%;
+    background: #6eae69;
+}
+
+.grass {
+    position: absolute;
+    bottom: 34%;
+    width: 100%;
+    height: 20px;
+    background: #83c477;
+}
+
+.river {
+    position: absolute;
+    bottom: 0;
+    left: 20%;
+    width: 60%;
+    height: 65px;
+    background: #72c6d5;
+    border-radius: 50%;
+    opacity: .8;
+    transform: rotate(-5deg);
+}
+
+/* CAT */
+.cat-container {
+    position: absolute;
+    left: 50%;
+    bottom: 12%;
+    width: 150px;
+    height: 180px;
+    transform: translateX(-50%) scale(.55);
+    transform-origin: bottom center;
+    z-index: 10;
+}
+
+.cat {
+    position: absolute;
+    bottom: 0;
+    left: 25px;
+    width: 100px;
+    height: 75px;
+    background: #fff0d5;
+    border: 4px solid #5b493d;
+    border-radius: 45% 45% 30% 30%;
+}
+
+.head {
+    position: absolute;
+    top: -65px;
+    left: 8px;
+    width: 80px;
+    height: 70px;
+    background: #fff0d5;
+    border: 4px solid #5b493d;
+    border-radius: 45% 45% 40% 40%;
+    transition: transform .4s;
+}
+
+.ear {
+    position: absolute;
+    top: -18px;
+    width: 25px;
+    height: 30px;
+    background: #fff0d5;
+    border: 4px solid #5b493d;
+    transform: rotate(45deg);
+}
+
+.ear.left { left: 3px; }
+.ear.right {
+    right: 3px;
+    transform: rotate(-45deg);
+}
+
+.eye {
+    position: absolute;
+    top: 28px;
+    width: 7px;
+    height: 9px;
+    background: #42352f;
+    border-radius: 50%;
+}
+
+.eye.left { left: 20px; }
+.eye.right { right: 20px; }
+
+.nose {
+    position: absolute;
+    top: 39px;
+    left: 34px;
+    width: 8px;
+    height: 6px;
+    background: #d8898d;
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+
+.mouth {
+    position: absolute;
+    top: 45px;
+    left: 34px;
+    width: 8px;
+    height: 5px;
+    border-bottom: 2px solid #5b493d;
+    border-radius: 50%;
+}
+
+.leg {
+    position: absolute;
+    bottom: -8px;
+    width: 18px;
+    height: 25px;
+    background: #fff0d5;
+    border: 3px solid #5b493d;
+    border-radius: 5px;
+}
+
+.leg.left { left: 15px; }
+.leg.right { right: 15px; }
+
+.tail {
+    position: absolute;
+    right: -20px;
+    bottom: 35px;
+    width: 45px;
+    height: 15px;
+    border: 7px solid #fff0d5;
+    border-left: 0;
+    border-radius: 0 20px 20px 0;
+    transform-origin: left center;
+    animation: tail 1s ease-in-out infinite alternate;
+}
+
+@keyframes tail {
+    to { transform: rotate(25deg); }
+}
+
+/* CASSETTE PLAYER */
+.cassette-player {
+    position: absolute;
+    width: 140px;
+    height: 100px;
+    left: 50%;
+    top: -112px;
+    transform: translateX(-50%);
+    z-index: 30;
+    image-rendering: pixelated;
+    filter: drop-shadow(4px 5px 0 rgba(55,65,48,.25));
+}
+
+.cassette {
+    position: relative;
+    width: 140px;
+    height: 90px;
+    padding: 8px;
+    background: #f3d9b5;
+    border: 4px solid #755b4b;
+    box-shadow: inset 0 0 0 3px #fff0d5, 4px 4px 0 #a58b70;
+}
+
+.cassette-label {
+    width: 100%;
+    height: 23px;
+    background: #e8a9a9;
+    border: 2px solid #755b4b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #684b48;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.tape-window {
+    position: relative;
+    width: 100%;
+    height: 36px;
+    margin-top: 5px;
+    background: #c7b4a1;
+    border: 3px solid #755b4b;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.reel {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: #e8dfca;
+    border: 4px solid #6f5c50;
+    position: relative;
+}
+
+.reel::before {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #a98d7a;
+    top: 4px;
+    left: 4px;
+}
+
+.reel::after {
+    content: "";
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: #6f5c50;
+    top: 6px;
+    left: 6px;
+}
+
+.tape-line {
+    position: absolute;
+    left: 37px;
+    width: 22px;
+    height: 4px;
+    background: #806b5b;
+}
+
+.cassette-player.playing .reel {
+    animation: reelSpin .7s linear infinite;
+}
+
+@keyframes reelSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* NORMAL PLAY BUTTON */
+.cassette-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.play-button {
+    width: 27px;
+    height: 19px;
+    background: #9cbd91;
+    border: 2px solid #755b4b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #493b32;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #a58b70;
+}
+
+.play-button:active {
+    transform: translateY(2px);
+    box-shadow: none;
+}
+
+.music-status {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    width: 13px;
+    height: 13px;
+    background: #e99ba9;
+    border: 2px solid #755b4b;
+}
+
+.cassette-player.playing .music-status {
+    background: #8ed48d;
+    animation: statusBlink 1s infinite alternate;
+}
+
+@keyframes statusBlink {
+    to { opacity: .4; }
+}
+
+.music-note {
+    position: absolute;
+    color: #fff4c5;
+    font-size: 17px;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.cassette-player.playing .music-note {
+    animation: noteFloat 2s ease-out infinite;
+}
+
+.note1 { left: -18px; top: 0; }
+.note2 {
+    right: -15px;
+    top: 15px;
+    animation-delay: .8s !important;
+}
+
+@keyframes noteFloat {
+    0% {
+        transform: translateY(10px);
+        opacity: 0;
+    }
+    30% { opacity: 1; }
+    100% {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+}
+
+/* FLOWER */
+.flower {
+    position: absolute;
+    top: -130px;
+    left: 50%;
+    width: 65px;
+    height: 110px;
+    transform: translateX(-50%);
+    z-index: 40;
+    opacity: 0;
+    cursor: pointer;
+    image-rendering: pixelated;
+}
+
+.flower svg {
+    width: 100%;
+    height: 100%;
+    shape-rendering: crispEdges;
+}
+
+.flower.falling {
+    opacity: 1;
+    animation: flowerFall 2.8s cubic-bezier(.22,.61,.36,1) forwards;
+}
+
+@keyframes flowerFall {
+    0% {
+        top: -130px;
+        transform: translateX(-50%) rotate(-15deg);
+    }
+    35% { transform: translateX(-50%) rotate(12deg); }
+    65% { transform: translateX(-50%) rotate(-8deg); }
+    85% { transform: translateX(-50%) rotate(4deg); }
+    100% {
+        top: 45%;
+        transform: translateX(-50%) rotate(0deg);
+    }
+}
+
+.flower.bloom {
+    animation: flowerBloom .65s ease-out forwards;
+}
+
+@keyframes flowerBloom {
+    0% { transform: translateX(-50%) scale(1); }
+    45% { transform: translateX(-50%) scale(2); }
+    100% {
+        transform: translateX(-50%) scale(0);
+        opacity: 0;
+    }
+}
+
+/* FALLING ROSES */
+.rose {
+    position: absolute;
+    top: -70px;
+    z-index: 50;
+    pointer-events: none;
+    width: var(--size);
+    height: var(--size);
+    font-size: var(--size);
+    line-height: 1;
+    animation: roseFall var(--duration) linear forwards;
+    animation-delay: var(--delay);
+    filter: drop-shadow(2px 3px 1px rgba(70,40,40,.15));
+    will-change: transform;
+}
+
+@keyframes roseFall {
+    0% {
+        transform: translate3d(0, -20px, 0) rotate(0deg);
+        opacity: 0;
+    }
+    10% { opacity: 1; }
+    50% {
+        transform: translate3d(var(--sway), 50vh, 0) rotate(180deg);
+    }
+    100% {
+        transform: translate3d(var(--end-sway), 115vh, 0) rotate(420deg);
+        opacity: .15;
+    }
+}
+
+/* MESSAGE */
+.message {
+    position: absolute;
+    bottom: 5%;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+    text-shadow: 1px 2px 3px #315c39;
+    z-index: 60;
+}
+</style>
+</head>
+
+<body>
+
+<div class="scene">
+
+    <div class="sun"></div>
+    <div class="cloud one"></div>
+    <div class="cloud two"></div>
+
+    <div class="mountain one"></div>
+    <div class="mountain two"></div>
+
+    <div class="forest">
+        <div class="tree"></div>
+        <div class="tree"></div>
+        <div class="tree"></div>
+        <div class="tree"></div>
+        <div class="tree"></div>
+    </div>
+
+    <div class="ground"></div>
+    <div class="grass"></div>
+    <div class="river"></div>
+
+    <!-- CAT -->
+    <div class="cat-container searching" id="cat">
+
+        <!-- CASSETTE -->
+        <div class="cassette-player" id="cassettePlayer">
+            <div class="music-status"></div>
+            <span class="music-note note1">♪</span>
+            <span class="music-note note2">♫</span>
+
+            <div class="cassette">
+                <div class="cassette-label">MY MUSIC</div>
+
+                <div class="tape-window">
+                    <div class="reel"></div>
+                    <div class="tape-line"></div>
+                    <div class="reel"></div>
+                </div>
+
+                <div class="cassette-buttons">
+                    <button class="play-button" id="playButton"
+                        onclick="toggleMusic()" aria-label="Play music">
+                        ▶
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CAT BODY -->
+        <div class="cat">
+            <div class="tail"></div>
+
+            <div class="head">
+                <div class="ear left"></div>
+                <div class="ear right"></div>
+                <div class="eye left"></div>
+                <div class="eye right"></div>
+                <div class="nose"></div>
+                <div class="mouth"></div>
+            </div>
+
+            <div class="leg left"></div>
+            <div class="leg right"></div>
+        </div>
+    </div>
+
+    <!-- PIXEL FLOWER -->
+    <div class="flower" id="flower" onclick="bloomFlower()">
+        <svg viewBox="0 0 60 100">
+            <rect x="28" y="48" width="5" height="48" fill="#398b4d"/>
+            <rect x="17" y="67" width="13" height="5" fill="#398b4d"/>
+            <rect x="13" y="62" width="8" height="5" fill="#398b4d"/>
+            <rect x="33" y="78" width="13" height="5" fill="#398b4d"/>
+            <rect x="41" y="73" width="8" height="5" fill="#398b4d"/>
+
+            <rect x="23" y="0" width="14" height="12" fill="#ff8fab"/>
+            <rect x="10" y="8" width="15" height="13" fill="#ff8fab"/>
+            <rect x="35" y="8" width="15" height="13" fill="#ff8fab"/>
+            <rect x="3" y="21" width="15" height="13" fill="#ff8fab"/>
+            <rect x="42" y="21" width="15" height="13" fill="#ff8fab"/>
+            <rect x="12" y="34" width="15" height="13" fill="#ff8fab"/>
+            <rect x="33" y="34" width="15" height="13" fill="#ff8fab"/>
+            <rect x="22" y="40" width="16" height="12" fill="#ff8fab"/>
+
+            <rect x="22" y="20" width="16" height="16" fill="#ffd45e"/>
+            <rect x="27" y="25" width="6" height="6" fill="#f4a928"/>
+        </svg>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <audio id="music" src="lagu.mp3" loop preload="auto"></audio>
+
+</div>
+
+<script>
+const cat = document.getElementById("cat");
+const flower = document.getElementById("flower");
+const message = document.getElementById("message");
+
+const music = document.getElementById("music");
+const cassette = document.getElementById("cassettePlayer");
+const playButton = document.getElementById("playButton");
+
+let bloomed = false;
+
+/* MUSIC PLAYER */
+async function toggleMusic() {
+    if (music.paused) {
+        try {
+            await music.play();
+
+            cassette.classList.add("playing");
+            playButton.textContent = "Ⅱ";
+            playButton.setAttribute("aria-label", "Pause music");
+        } catch (error) {
+            message.textContent = "File lagu.mp3 tidak ditemukan!";
+        }
+    } else {
+        music.pause();
+
+        cassette.classList.remove("playing");
+        playButton.textContent = "▶";
+        playButton.setAttribute("aria-label", "Play music");
+    }
+}
+
+/* SYNC BUTTON */
+music.addEventListener("pause", () => {
+    cassette.classList.remove("playing");
+    playButton.textContent = "▶";
+});
+
+music.addEventListener("play", () => {
+    cassette.classList.add("playing");
+    playButton.textContent = "Ⅱ";
+});
+
+/* CAT SEARCHING */
+setTimeout(() => {
+    cat.classList.remove("searching");
+    cat.classList.add("found");
+    message.textContent = "Oh! I found you!";
+}, 4500);
+
+/* CAT APPROACH */
+setTimeout(() => {
+    cat.classList.remove("found");
+    cat.classList.add("approach");
+    message.textContent = "I have something for you...";
+}, 5700);
+
+/* FLOWER FALL */
+setTimeout(() => {
+    flower.classList.add("falling");
+    message.textContent = "Look! Something is falling...";
+}, 7200);
+
+setTimeout(() => {
+    message.textContent = "Tap the flower!";
+}, 10200);
+
+/* ROSE RAIN */
+function createRoseRain() {
+    const scene = document.querySelector(".scene");
+    const totalRoses = 65;
+
+    for (let i = 0; i < totalRoses; i++) {
+        const rose = document.createElement("div");
+
+        rose.className = "rose";
+        rose.textContent = "🌹";
+
+        rose.style.left = Math.random() * 100 + "%";
+        rose.style.setProperty("--size", (15 + Math.random() * 18) + "px");
+        rose.style.setProperty("--duration", (3.5 + Math.random() * 4) + "s");
+        rose.style.setProperty("--delay", (Math.random() * 3) + "s");
+        rose.style.setProperty("--sway", (Math.random() * 140 - 70) + "px");
+        rose.style.setProperty("--end-sway", (Math.random() * 220 - 110) + "px");
+
+        scene.appendChild(rose);
+
+        setTimeout(() => rose.remove(), 8500);
+    }
+}
+
+/* FLOWER CLICK */
+function bloomFlower() {
+    if (bloomed) return;
+    bloomed = true;
+
+    flower.classList.remove("falling");
+    flower.classList.add("bloom");
+
+    message.textContent = "For you! 🌹";
+
+    // Rose petals fall from the sky
+    createRoseRain();
+
+    // Add another gentle wave of roses
+    setTimeout(createRoseRain, 1800);
+}
+</script>
+
+</body>
+</html>

@@ -12,8 +12,18 @@ android {
         applicationId = "com.renanime.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    // kunci tetap, supaya SHA-1 sama di setiap build (dibutuhkan login Google)
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("renanime.keystore")
+            storePassword = "renanime123"
+            keyAlias = "renanime"
+            keyPassword = "renanime123"
+        }
     }
 
     buildTypes {
@@ -31,6 +41,10 @@ android {
 }
 
 dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

@@ -23,3 +23,6 @@ Setiap push ke `main` atau `master` juga menjalankan build otomatis.
 - APK ini adalah wrapper Android native dengan UI activity Compose dan konten website dimuat dari backend Railway. Backend tetap harus aktif dan bisa diakses.
 - APK debug cocok untuk pengujian/pemasangan langsung. Untuk distribusi Play Store, buat signing key dan workflow release tersendiri.
 - Tidak ada file rahasia dari arsip backend yang dimasukkan ke proyek Android.
+
+
+Launcher icon telah diambil dari `icon-512.png` pada arsip website Renanime yang diberikan, lalu dipasang sebagai ikon aplikasi Android (termasuk adaptive icon).

@@ -12,13 +12,13 @@ android {
         applicationId = "com.renanime.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
 
     // kunci tetap, supaya SHA-1 sama di setiap build (dibutuhkan login Google)
     signingConfigs {
-        getByName("debug") {
+        create("renanime") {
             storeFile = file("renanime.keystore")
             storePassword = "renanime123"
             keyAlias = "renanime"
@@ -27,9 +27,20 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("renanime")
+        }
         release {
+            signingConfig = signingConfigs.getByName("renanime")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    // nama file hasil build: renanime.apk
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName = "renanime.apk"
         }
     }
 

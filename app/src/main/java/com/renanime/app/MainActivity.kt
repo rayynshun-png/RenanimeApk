@@ -2,7 +2,13 @@ package com.renanime.app
 
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
+import android.Manifest
+import android.content.ContentValues
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -13,6 +19,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,13 +38,17 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private const val START_URL = "https://renanimestream.up.railway.app"
@@ -49,6 +61,9 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // sama di semua versi Android: inset diatur sendiri lewat safeDrawingPadding
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             var loading by remember { mutableStateOf(true) }
             var canGoBack by remember { mutableStateOf(false) }
@@ -72,6 +87,8 @@ class MainActivity : ComponentActivity() {
                                 settings.mediaPlaybackRequiresUserGesture = false
                                 settings.useWideViewPort = true
                                 settings.loadWithOverviewMode = true
+                                // font HP yang diperbesar tidak boleh merusak tata letak (teks kepotong)
+                                settings.textZoom = 100
                                 settings.allowFileAccess = false
                                 settings.allowContentAccess = false
                                 webChromeClient = object : WebChromeClient() {
@@ -95,6 +112,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 setupLogin(this)
+                                setupDownload(this)
                                 webView = this
                                 loadUrl(START_URL)
                             }
@@ -118,6 +136,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // jembatan unduhan: baris pertama = nama file, sisanya = isi file
+    private fun setupDownload(web: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        WebViewCompat.addWebMessageListener(web, "RenaFile", setOf(START_URL)) {
+                _, message, _: Uri, isMainFrame, reply ->
+            val data = message.data
+            if (isMainFrame && data != null) saveToDownloads(data, reply)
+        }
+    }
+
+    private fun saveToDownloads(data: String, reply: JavaScriptReplyProxy) {
+        val name = data.substringBefore('\n').replace(Regex("[^A-Za-z0-9._-]"), "_")
+        // Android 9 ke bawah butuh izin penyimpanan
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
+            reply.postMessage("Izinkan penyimpanan, lalu tekan Unduh sekali lagi")
+            return
+        }
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    writeDownload(name, data.substringAfter('\n').toByteArray(Charsets.UTF_8))
+                    "Tersimpan di folder Download: $name"
+                } catch (e: Exception) {
+                    "Gagal menyimpan: ${e.message}"
+                }
+            }
+            reply.postMessage(result)
+        }
+    }
+
+    private fun writeDownload(name: String, bytes: ByteArray) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: error("folder Download tidak bisa diakses")
+            (contentResolver.openOutputStream(uri) ?: error("file tidak bisa dibuat")).use { it.write(bytes) }
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            dir.mkdirs()
+            File(dir, name).writeBytes(bytes)
+        }
+    }
+
     private fun googleLogin(clientId: String, reply: JavaScriptReplyProxy) {
         lifecycleScope.launch {
             val result = JSONObject()
@@ -133,7 +201,9 @@ class MainActivity : ComponentActivity() {
                     result.put("credential", GoogleIdTokenCredential.createFrom(credential.data).idToken)
                 } else result.put("error", "Jenis akun tidak didukung")
             } catch (e: GetCredentialCancellationException) {
-                result.put("error", "Login dibatalkan")
+                result.put("error", "Login dibatalkan. Kalau sudah pilih akun tapi tetap gagal, cek SHA-1 di Google Cloud")
+            } catch (e: NoCredentialException) {
+                result.put("error", "Belum ada akun Google di HP ini")
             } catch (e: Exception) {
                 result.put("error", "Login Google gagal: ${e.message}")
             }

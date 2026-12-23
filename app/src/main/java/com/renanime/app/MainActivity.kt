@@ -4,6 +4,10 @@ import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
 import android.Manifest
 import android.content.ContentValues
+import android.content.Intent
+import android.webkit.MimeTypeMap
+import android.webkit.ValueCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -58,6 +62,47 @@ class MainActivity : ComponentActivity() {
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
 
+    // upload: <input type="file"> di web baru bisa jalan kalau aplikasi yang membukakan pemilih file
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        // wajib selalu dijawab (null kalau batal), kalau tidak tombol upload macet
+        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
+        fileCallback = null
+    }
+
+    private fun openPicker(
+        callback: ValueCallback<Array<Uri>>,
+        params: WebChromeClient.FileChooserParams
+    ): Boolean {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = callback
+        // accept bisa berupa MIME ("image/*") atau ekstensi (".json")
+        val types = params.acceptTypes
+            .flatMap { it.split(",") }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull {
+                if (it.startsWith(".")) MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.drop(1).lowercase())
+                else it
+            }
+            .distinct()
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = types.singleOrNull() ?: "*/*"
+            if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        }
+        try {
+            filePicker.launch(Intent.createChooser(intent, "Pilih file"))
+        } catch (e: Exception) {
+            fileCallback = null
+            return false
+        }
+        return true
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,11 +135,17 @@ class MainActivity : ComponentActivity() {
                                 // font HP yang diperbesar tidak boleh merusak tata letak (teks kepotong)
                                 settings.textZoom = 100
                                 settings.allowFileAccess = false
-                                settings.allowContentAccess = false
+                                // file yang dipilih user berbentuk content://
+                                settings.allowContentAccess = true
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onShowCustomView(view: View, callback: CustomViewCallback) =
                                         enterFull(view, callback)
                                     override fun onHideCustomView() = exitFull()
+                                    override fun onShowFileChooser(
+                                        webView: WebView,
+                                        filePathCallback: ValueCallback<Array<Uri>>,
+                                        fileChooserParams: FileChooserParams
+                                    ) = openPicker(filePathCallback, fileChooserParams)
                                 }
                                 webViewClient = object : WebViewClient() {
                                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {

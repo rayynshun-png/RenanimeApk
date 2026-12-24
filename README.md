@@ -4,7 +4,7 @@ Aplikasi Android Kotlin + Jetpack Compose (WebView ditampilkan melalui AndroidVi
 
 - App name: Renanime Stream
 - Application ID: `com.renanime.app`
-- Backend: `https://renanimestream.up.railway.app`
+- Backend: `https://renanime-code.vercel.app`
 - Build: GitHub Actions otomatis menghasilkan `renanime.apk`.
 
 ## Cara build di GitHub (tanpa Android Studio)

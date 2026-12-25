@@ -1,5 +1,16 @@
 package com.renanime.app
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.delay
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -7,7 +18,6 @@ import android.content.pm.ActivityInfo
 import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -85,6 +95,12 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(Unit) { setupNotifications() }
             var loading by remember { mutableStateOf(true) }
+            var animated by remember { mutableStateOf(false) }
+            // jaga-jaga koneksi macet: jangan tertahan di animasi selamanya
+            LaunchedEffect(Unit) {
+                delay(15000)
+                loading = false
+            }
             var canGoBack by remember { mutableStateOf(false) }
 
             BackHandler(enabled = canGoBack) { webView?.goBack() }
@@ -117,11 +133,9 @@ class MainActivity : ComponentActivity() {
                                     override fun onHideCustomView() = exitFull()
                                 }
                                 webViewClient = object : WebViewClient() {
-                                    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                        loading = true
-                                    }
                                     override fun onPageFinished(view: WebView?, url: String?) {
-                                        loading = false
+                                        // animasi tetap menutupi selama server masih memverifikasi browser
+                                        if (view?.title?.startsWith("Memeriksa") != true) loading = false
                                     }
                                     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                                         canGoBack = view?.canGoBack() == true
@@ -147,9 +161,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
-                    if (loading) {
-                        CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color(0xFFB8A5FF))
-                    }
+                    if (loading || !animated) Splash { animated = true }
                 }
             }
         }
@@ -290,5 +302,26 @@ class MainActivity : ComponentActivity() {
         webView?.apply { stopLoading(); destroy() }
         webView = null
         super.onDestroy()
+    }
+}
+
+// animasi pembuka: nama membesar sambil muncul
+@Composable
+private fun Splash(onDone: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(900))
+        delay(700)
+        onDone()
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFF09090B)), contentAlignment = Alignment.Center) {
+        Row(Modifier.graphicsLayer {
+            alpha = progress.value
+            scaleX = 0.7f + 0.3f * progress.value
+            scaleY = 0.7f + 0.3f * progress.value
+        }) {
+            Text("RE", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black)
+            Text("NANIME", color = Color(0xFFB8A5FF), fontSize = 38.sp, fontWeight = FontWeight.Black)
+        }
     }
 }

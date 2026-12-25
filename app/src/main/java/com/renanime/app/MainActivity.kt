@@ -1,13 +1,11 @@
 package com.renanime.app
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.Manifest
 import android.content.ContentValues
-import android.content.Intent
-import android.webkit.MimeTypeMap
-import android.webkit.ValueCallback
-import androidx.activity.result.contract.ActivityResultContracts
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -19,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -49,59 +48,19 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.messaging.FirebaseMessaging
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private const val START_URL = "https://renanimestream.up.railway.app"
+internal const val START_URL = "https://renanime.up.railway.app"
 
 class MainActivity : ComponentActivity() {
     private var webView: WebView? = null
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
-
-    // upload: <input type="file"> di web baru bisa jalan kalau aplikasi yang membukakan pemilih file
-    private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        // wajib selalu dijawab (null kalau batal), kalau tidak tombol upload macet
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
-        fileCallback = null
-    }
-
-    private fun openPicker(
-        callback: ValueCallback<Array<Uri>>,
-        params: WebChromeClient.FileChooserParams
-    ): Boolean {
-        fileCallback?.onReceiveValue(null)
-        fileCallback = callback
-        // accept bisa berupa MIME ("image/*") atau ekstensi (".json")
-        val types = params.acceptTypes
-            .flatMap { it.split(",") }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull {
-                if (it.startsWith(".")) MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.drop(1).lowercase())
-                else it
-            }
-            .distinct()
-        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = types.singleOrNull() ?: "*/*"
-            if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
-            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-            }
-        }
-        try {
-            filePicker.launch(Intent.createChooser(intent, "Pilih file"))
-        } catch (e: Exception) {
-            fileCallback = null
-            return false
-        }
-        return true
-    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,7 +68,23 @@ class MainActivity : ComponentActivity() {
         // sama di semua versi Android: inset diatur sendiri lewat safeDrawingPadding
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        val checks = securityChecks(this)
+        val blocked = checks.any { it.blocking && !it.ok }
+        val prefs = getSharedPreferences("guard", MODE_PRIVATE)
+        val version = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
         setContent {
+            // layar perlindungan muncul sekali tiap habis pasang / update, dan selalu kalau tidak aman
+            var passed by remember { mutableStateOf(!blocked && prefs.getLong("passed", 0L) == version) }
+            if (!passed) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB8A5FF))) {
+                    GuardScreen(checks) {
+                        prefs.edit().putLong("passed", version).apply()
+                        passed = true
+                    }
+                }
+                return@setContent
+            }
+            LaunchedEffect(Unit) { setupNotifications() }
             var loading by remember { mutableStateOf(true) }
             var canGoBack by remember { mutableStateOf(false) }
 
@@ -135,17 +110,12 @@ class MainActivity : ComponentActivity() {
                                 // font HP yang diperbesar tidak boleh merusak tata letak (teks kepotong)
                                 settings.textZoom = 100
                                 settings.allowFileAccess = false
-                                // file yang dipilih user berbentuk content://
-                                settings.allowContentAccess = true
+                                settings.allowContentAccess = false
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onShowCustomView(view: View, callback: CustomViewCallback) =
                                         enterFull(view, callback)
                                     override fun onHideCustomView() = exitFull()
-                                    override fun onShowFileChooser(
-                                        webView: WebView,
-                                        filePathCallback: ValueCallback<Array<Uri>>,
-                                        fileChooserParams: FileChooserParams
-                                    ) = openPicker(filePathCallback, fileChooserParams)
                                 }
                                 webViewClient = object : WebViewClient() {
                                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -159,13 +129,22 @@ class MainActivity : ComponentActivity() {
                                     }
                                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                         val uri = request?.url ?: return false
-                                        return uri.scheme != "https" && uri.scheme != "http"
+                                        if (uri.scheme != "https" && uri.scheme != "http") return true
+                                        // halaman utama terkunci ke web resmi, link luar dibuka di browser
+                                        if (!request.isForMainFrame || uri.host == Uri.parse(START_URL).host) return false
+                                        if (request.hasGesture()) {
+                                            try {
+                                                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            } catch (e: ActivityNotFoundException) {
+                                            }
+                                        }
+                                        return true
                                     }
                                 }
                                 setupLogin(this)
                                 setupDownload(this)
                                 webView = this
-                                loadUrl(START_URL)
+                                loadUrl(START_URL + (animePath(intent) ?: ""))
                             }
                         }
                     )
@@ -174,6 +153,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    // hanya path halaman anime yang diterima dari notifikasi
+    private fun animePath(intent: Intent?): String? =
+        intent?.getStringExtra("path")?.takeIf { it.startsWith("/#/anime/") }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        animePath(intent)?.let { webView?.loadUrl(START_URL + it) }
+    }
+
+    private fun setupNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+        try {
+            FirebaseMessaging.getInstance().subscribeToTopic("anime")
+        } catch (e: IllegalStateException) {
+            // google-services.json belum dipasang
         }
     }
 

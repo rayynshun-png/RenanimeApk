@@ -4,9 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Firebase aktif kalau app/google-services.json sudah ditaruh
-if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
-
 android {
     namespace = "com.renanime.app"
     compileSdk = 35
@@ -15,7 +12,7 @@ android {
         applicationId = "com.renanime.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 7
+        versionCode = 8
         versionName = "1.5.0"
     }
 
@@ -55,8 +52,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-    implementation("com.google.firebase:firebase-messaging")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

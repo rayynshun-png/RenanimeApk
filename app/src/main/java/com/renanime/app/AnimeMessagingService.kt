@@ -31,7 +31,7 @@ class AnimeMessagingService : FirebaseMessagingService() {
         )
         manager.notify(
             id,
-            builder.setSmallIcon(R.drawable.ic_notif)
+            builder.setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
                 .setContentText(message.data["body"])
                 .setContentIntent(open)

@@ -48,7 +48,6 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.messaging.FirebaseMessaging
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -170,11 +169,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
-        try {
-            FirebaseMessaging.getInstance().subscribeToTopic("anime")
-        } catch (e: IllegalStateException) {
-            // google-services.json belum dipasang
-        }
+        AnimeWorker.schedule(applicationContext)
     }
 
     // jembatan login: hanya bisa dipakai halaman dari START_URL, bukan iframe player pihak ketiga
